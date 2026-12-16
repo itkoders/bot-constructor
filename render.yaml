@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: bot-constructor
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install
+    startCommand: node -e "require('http').createServer((req,res)=>{res.writeHead(200,{'content-type':'text/plain'});res.end('Bot constructor is running')}).listen(process.env.PORT||10000); require('./src/index.js')"
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: MASTER_BOT_TOKEN
+        sync: false
