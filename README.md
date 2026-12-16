@@ -28,6 +28,29 @@ Bu bot foydalanuvchilarga o‘z Telegram botlarini yasash imkonini beradi. Foyda
 
 `/cancel` buyrug‘i joriy jarayonni to‘xtatadi.
 
+## Shablonlar
+
+| Shablon | Nima qiladi |
+|---------|-------------|
+| Salomlashuv | Salom va oddiy tugmalar |
+| Savol-javob | Tez-tez so‘raladigan savollar |
+| Buyurtma | Mahsulot tanlash |
+| Aloqa | Foydalanuvchi xabarlarini qabul qiladi |
+| Restoran menyusi | Taomlar, yetkazib berish, stol band qilish |
+| Ro‘yxatga olish | Ism va telefon yig‘ib, ro‘yxat tuzadi |
+| So‘rovnoma | 1–5 baholash va izoh yig‘adi |
+
+## Bot egasi uchun buyruqlar
+
+Egasi o‘z botiga yozadigan buyruqlar:
+
+- `/stats` — obunachilar, `/start` soni, xabarlar va ro‘yxatlar statistikasi
+- `/broadcast <matn>` — barcha obunachilarga xabar yuboradi (botni bloklaganlar avtomatik olib tashlanadi)
+- `/leads` — oxirgi 20 ta ro‘yxatdan o‘tgan foydalanuvchi
+- `/cancel` — joriy jarayonni bekor qiladi
+
+Konstruktorda “🤖 Mening botlarim” bo‘limidan har bir botni statistika ko‘rish, to‘xtatish/yoqish yoki o‘chirish mumkin.
+
 ## Fayllar
 
 | Fayl | Vazifasi |
@@ -37,7 +60,7 @@ Bu bot foydalanuvchilarga o‘z Telegram botlarini yasash imkonini beradi. Foyda
 | `src/templates.js` | Shablonlar matnlari va tugmalari. Yangi shablon qo‘shish uchun shu faylni tahrirlang |
 | `src/storage.js` | `data.json` da botlar ro‘yxatini saqlash |
 
-Konstruktor qayta ishga tushganda `data.json` dagi barcha botlar avtomatik qayta yuklanadi.
+Konstruktor qayta ishga tushganda `data.json` dagi faol botlar avtomatik qayta yuklanadi.
 
 ## Muhim eslatmalar
 

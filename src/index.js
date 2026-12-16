@@ -21,13 +21,31 @@ async function main() {
   }
 
   const db = await storage.load();
-  for (const rec of db.bots) child.launchChild(rec);
+  const hooks = { changed: () => storage.saveSoon(db) };
+  for (const rec of db.bots) child.launchChild(rec, hooks);
 
   const bot = new Telegraf(masterToken);
   // Foydalanuvchi bosqichi: user id -> { step, name, token, username }
   const sessions = new Map();
 
   const mainMenu = Markup.keyboard([['➕ Yangi bot yasash'], ['🤖 Mening botlarim']]).resize();
+  const ownedBots = (userId) => db.bots.filter((b) => b.owner === userId);
+  const findOwned = (ctx, id) => db.bots.find((b) => b.id === id && b.owner === ctx.from.id);
+
+  // Foydalanuvchining botlari ro‘yxati, har bir bot uchun tugmalar bilan.
+  function botListView(userId) {
+    const mine = ownedBots(userId);
+    if (!mine.length) return { text: 'Hali botlaringiz yo‘q.', kb: null };
+    const text = mine
+      .map((b, i) => `${i + 1}. ${b.name} — ${templates[b.template].title} (@${b.username}) ${b.active ? '🟢' : '⏸'}`)
+      .join('\n');
+    const rows = mine.map((b) => [
+      Markup.button.callback('📊', `st:${b.id}`),
+      Markup.button.callback(b.active ? '⏸ To‘xtatish' : '▶️ Yoqish', `tg:${b.id}`),
+      Markup.button.callback('🗑', `dl:${b.id}`),
+    ]);
+    return { text, kb: Markup.inlineKeyboard(rows) };
+  }
 
   bot.start((ctx) => {
     sessions.delete(ctx.from.id);
@@ -45,11 +63,8 @@ async function main() {
   });
 
   bot.hears('🤖 Mening botlarim', (ctx) => {
-    const mine = db.bots.filter((b) => b.owner === ctx.from.id);
-    const text = mine.length
-      ? mine.map((b, i) => `${i + 1}. ${b.name} — ${templates[b.template].title} (@${b.username})`).join('\n')
-      : 'Hali botlaringiz yo‘q.';
-    return ctx.reply(text, mainMenu);
+    const view = botListView(ctx.from.id);
+    return view.kb ? ctx.reply(view.text, view.kb) : ctx.reply(view.text, mainMenu);
   });
 
   bot.on('text', async (ctx) => {
@@ -107,20 +122,69 @@ async function main() {
       token: s.token,
       username: s.username,
       template: key,
+      active: true,
+      subscribers: [],
+      stats: { starts: 0, messages: 0 },
+      leads: [],
+      surveys: [],
       createdAt: new Date().toISOString(),
     };
 
     db.bots.push(rec);
     await storage.save(db);
-    child.launchChild(rec);
+    child.launchChild(rec, hooks);
     sessions.delete(ctx.from.id);
 
     await ctx.answerCbQuery('Tayyor!');
     await ctx.reply(`✅ Bot yaratildi: @${rec.username}`, mainMenu);
   });
 
-  const stop = (reason) => {
+  bot.action(/^st:(\w+)$/, async (ctx) => {
+    const rec = findOwned(ctx, ctx.match[1]);
+    if (!rec) return ctx.answerCbQuery('Bot topilmadi.');
+    await ctx.answerCbQuery();
+    return ctx.reply(child.statsText(rec));
+  });
+
+  bot.action(/^tg:(\w+)$/, async (ctx) => {
+    const rec = findOwned(ctx, ctx.match[1]);
+    if (!rec) return ctx.answerCbQuery('Bot topilmadi.');
+    rec.active = !rec.active;
+    if (rec.active) child.launchChild(rec, hooks);
+    else child.stopChild(rec.id);
+    await storage.save(db);
+    await ctx.answerCbQuery(rec.active ? 'Yoqildi' : 'To‘xtatildi');
+    const view = botListView(ctx.from.id);
+    return ctx.reply(view.text, view.kb);
+  });
+
+  bot.action(/^dl:(\w+)$/, async (ctx) => {
+    const rec = findOwned(ctx, ctx.match[1]);
+    if (!rec) return ctx.answerCbQuery('Bot topilmadi.');
+    await ctx.answerCbQuery();
+    return ctx.reply(
+      `“${rec.name}” (@${rec.username}) botini o‘chirasizmi? Barcha ma’lumotlari o‘chadi.`,
+      Markup.inlineKeyboard([
+        [Markup.button.callback('✅ Ha, o‘chir', `dy:${rec.id}`), Markup.button.callback('❌ Yo‘q', 'no')],
+      ])
+    );
+  });
+
+  bot.action(/^dy:(\w+)$/, async (ctx) => {
+    const rec = findOwned(ctx, ctx.match[1]);
+    if (!rec) return ctx.answerCbQuery('Bot topilmadi.');
+    child.stopChild(rec.id);
+    db.bots = db.bots.filter((b) => b.id !== rec.id);
+    await storage.save(db);
+    await ctx.answerCbQuery('O‘chirildi');
+    return ctx.reply(`🗑 @${rec.username} o‘chirildi.`, mainMenu);
+  });
+
+  bot.action('no', (ctx) => ctx.answerCbQuery('Bekor qilindi'));
+
+  const stop = async (reason) => {
     child.stopAll(reason);
+    await storage.save(db);
     bot.stop(reason);
   };
   process.once('SIGINT', () => stop('SIGINT'));
