@@ -1,0 +1,15 @@
+{
+  "name": "bot-constructor",
+  "version": "1.0.0",
+  "description": "Telegram bot konstruktori: foydalanuvchilar shablon asosida o'z botlarini yasaydi",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "telegraf": "^4.16.3"
+  }
+}
